@@ -454,10 +454,28 @@ const histToRow = h => {
   return { date: date || new Date().toISOString(), date_key: dateKey || (date || new Date().toISOString()).split('T')[0], action: action || '', snapshot, created_by: currentUser ? displayName(currentUser) : null };
 };
 
+let isMember = null;
+async function checkMembership() {
+  const email = (currentUser?.email || '').toLowerCase();
+  const { data: rows, error } = await sb.from(T.users).select('email').eq('email', email);
+  isMember = !error && rows && rows.length > 0;
+  return isMember;
+}
+function notMemberMsg() {
+  return `Signed in as ${currentUser?.email}, but this email is not on the vault allow-list, so data cannot be read or saved. ` +
+    `In Supabase SQL Editor run:\n\ninsert into public."personalFinance_users" (email, username) values ('${currentUser?.email}', '${displayName(currentUser)}');`;
+}
+
 async function loadData() {
   loading = true;
   renderTab();
   try {
+    if (!(await checkMembership())) {
+      loading = false;
+      document.getElementById('tabContent').innerHTML =
+        `<div class="loading" style="white-space:pre-wrap;text-align:left;max-width:640px;margin:0 auto;color:var(--orange)">⚠️ ${esc(notMemberMsg())}</div>`;
+      return;
+    }
     const [a, p, h] = await Promise.all([
       sb.from(T.accounts).select('*').order('sort_order').order('created_at'),
       sb.from(T.properties).select('*').order('sort_order').order('created_at'),
@@ -1243,6 +1261,7 @@ function doRestore() {
         else if (imported.accounts || imported.properties) newData = imported;
         else return alert('Invalid backup file format.');
         const accounts = newData.accounts || [], properties = newData.properties || [], history = newData.history || [];
+        if (!isMember && !(await checkMembership())) return alert(notMemberMsg());
         if (!confirm(`Restore backup to the cloud?\n\n${accounts.length} accounts\n${properties.length} properties\n${history.length} history entries\n\nThis will REPLACE all data in Supabase.`)) return;
         loading = true; renderTab();
         await deleteAll(T.history);
