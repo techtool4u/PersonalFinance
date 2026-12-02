@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Finance Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root {
+  --bg: #0f172a; --surface: #1e293b; --surface2: #334155; --border: #475569;
+  --text: #f1f5f9; --text2: #94a3b8; --accent: #3b82f6; --accent2: #8b5cf6;
+  --green: #22c55e; --red: #ef4444; --orange: #f59e0b; --cyan: #06b6d4;
+  --pink: #ec4899; --teal: #14b8a6;
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* ===== Themes (dark is the :root default) ===== */
+:root { --grid: rgba(148,163,184,.12); --muted-series: #475569; --hover: #2563eb; --on-accent: #fff; color-scheme: dark; }
+[data-theme="light"] { --bg: #f1f5f9; --surface: #ffffff; --surface2: #e2e8f0; --border: #cbd5e1; --text: #0f172a; --text2: #475569;
+  --accent: #2563eb; --accent2: #7c3aed; --green: #16a34a; --red: #dc2626; --orange: #d97706; --cyan: #0891b2; --pink: #db2777; --teal: #0d9488;
+  --grid: rgba(15,23,42,.08); --muted-series: #94a3b8; --hover: #1d4ed8; color-scheme: light; }
+[data-theme="midnight"] { --bg: #000000; --surface: #0f0f14; --surface2: #1c1c24; --border: #2e2e3a; --text: #f5f5f7; --text2: #8e8e9a;
+  --accent: #a78bfa; --accent2: #f472b6; --grid: rgba(255,255,255,.07); --muted-series: #3f3f4e; --hover: #8b5cf6; }
+[data-theme="ocean"] { --bg: #062a3a; --surface: #0b3b52; --surface2: #125069; --border: #1f6a86; --text: #e6f7ff; --text2: #8fc1d6;
+  --accent: #22d3ee; --accent2: #38bdf8; --green: #34d399; --grid: rgba(143,193,214,.14); --muted-series: #2b7a98; --hover: #06b6d4; --on-accent: #062a3a; }
+[data-theme="forest"] { --bg: #0c1f17; --surface: #13301f; --surface2: #1c4430; --border: #2c5c42; --text: #ecfdf3; --text2: #9cc5ad;
+  --accent: #4ade80; --accent2: #a3e635; --green: #4ade80; --grid: rgba(156,197,173,.13); --muted-series: #3c7357; --hover: #22c55e; --on-accent: #0c1f17; }
+[data-theme="sunset"] { --bg: #2a1320; --surface: #3a1a2c; --surface2: #4e2539; --border: #6b3550; --text: #fff1f2; --text2: #e6a9bd;
+  --accent: #fb7185; --accent2: #fbbf24; --orange: #fbbf24; --grid: rgba(230,169,189,.13); --muted-series: #7a4560; --hover: #f43f5e; }
+.theme-select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; cursor: pointer; }
+body, .stat-card, .chart-box, .table-wrap, .item-card, .modal, .topbar, .login-box { transition: background-color .2s, border-color .2s, color .2s; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { overflow-x: hidden; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+button { cursor: pointer; font-family: inherit; }
+input, select, textarea { font-family: inherit; font-size: 16px; }
+
+/* Login */
+.login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+.login-box { background: var(--surface); border-radius: 16px; padding: 32px 24px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.login-box h1 { font-size: 24px; margin-bottom: 8px; }
+.login-box p { color: var(--text2); margin-bottom: 24px; font-size: 14px; }
+.login-box input { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); margin-bottom: 12px; outline: none; }
+.login-box input:focus { border-color: var(--accent); }
+.login-box .btn-login { width: 100%; padding: 12px; background: var(--accent); color: var(--on-accent); border: none; border-radius: 8px; font-size: 15px; font-weight: 600; margin-top: 8px; }
+.login-box .btn-login:hover { background: var(--hover); }
+.login-box .btn-login:disabled { opacity: .6; }
+.login-error { color: var(--red); font-size: 13px; margin-top: 10px; min-height: 16px; }
+
+/* App shell */
+.app { display: none; }
+.topbar { position: sticky; top: 0; z-index: 50; background: var(--surface); padding-top: var(--safe-top); }
+.header { border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.header h1 { font-size: 20px; white-space: nowrap; }
+.header .user-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.header .user-info span { color: var(--text2); font-size: 14px; }
+.btn-sm { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; }
+.btn-sm:hover { background: var(--border); }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 24px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { padding: 12px 18px; font-size: 14px; color: var(--text2); border: none; background: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:hover { color: var(--text); }
+
+/* Content */
+.content { padding: 24px; max-width: 1200px; margin: 0 auto; padding-bottom: calc(24px + var(--safe-bottom)); }
+
+/* Stat cards */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); min-width: 0; }
+.stat-card .label { font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.stat-card .value { font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.stat-card .sub { font-size: 12px; color: var(--green); margin-top: 4px; }
+
+/* Charts */
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-box { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); min-width: 0; }
+.chart-box h3 { font-size: 14px; color: var(--text2); margin-bottom: 12px; }
+.chart-box canvas { max-height: 260px; }
+
+/* Table */
+.table-wrap { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; padding: 12px 16px; color: var(--text2); font-weight: 600; border-bottom: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(59,130,246,.05); }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge-savings { background: rgba(34,197,94,.15); color: var(--green); }
+.badge-checking { background: rgba(59,130,246,.15); color: var(--accent); }
+.badge-investment { background: rgba(139,92,246,.15); color: var(--accent2); }
+.badge-fd { background: rgba(245,158,11,.15); color: var(--orange); }
+.badge-other { background: rgba(6,182,212,.15); color: var(--cyan); }
+.badge-land { background: rgba(34,197,94,.15); color: var(--green); }
+.badge-house { background: rgba(59,130,246,.15); color: var(--accent); }
+.badge-apartment { background: rgba(139,92,246,.15); color: var(--accent2); }
+.badge-commercial { background: rgba(245,158,11,.15); color: var(--orange); }
+.badge-plot { background: rgba(236,72,153,.15); color: var(--pink); }
+.badge-farm { background: rgba(20,184,166,.15); color: var(--teal); }
+.badge-rental { background: rgba(245,158,11,.15); color: var(--orange); }
+
+/* Mobile cards (replace tables on phones) */
+.cards { display: none; flex-direction: column; gap: 12px; }
+.item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.item-card .ic-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.item-card .ic-title { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.item-card .ic-sub { font-size: 12px; color: var(--text2); margin-top: 2px; overflow-wrap: anywhere; }
+.item-card .ic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 13px; }
+.item-card .ic-grid .k { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.item-card .ic-grid .v { font-weight: 600; overflow-wrap: anywhere; }
+.item-card .actions { margin-top: 12px; }
+.item-card .actions .btn { flex: 1; }
+.item-card.total { background: var(--surface2); }
+
+/* Buttons */
+.btn { padding: 8px 16px; border-radius: 8px; border: none; font-size: 14px; font-weight: 500; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--hover); }
+.btn-primary:disabled { opacity: .6; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text); }
+.btn-outline:hover { background: var(--surface2); }
+.actions { display: flex; gap: 8px; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: 16px; padding: 28px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+.modal h2 { font-size: 18px; margin-bottom: 20px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); outline: none; }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+/* History */
+.sub-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.sub-tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 13px; }
+.sub-tab.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.sub-tab:hover { border-color: var(--text2); }
+.changelog { max-height: 70vh; overflow-y: auto; }
+.log-entry { padding: 12px 16px; border-left: 3px solid var(--accent); margin-bottom: 8px; background: var(--surface); border-radius: 0 8px 8px 0; }
+.log-entry .log-date { font-size: 12px; color: var(--text2); }
+.log-entry .log-action { font-size: 14px; font-weight: 500; margin-top: 2px; overflow-wrap: anywhere; }
+.log-entry .log-detail { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+.appreciation-up { color: var(--green); }
+.appreciation-down { color: var(--red); }
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Currency toggle */
+.currency-toggle { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.currency-toggle button { padding: 4px 12px; font-size: 13px; font-weight: 600; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all .15s; }
+.currency-toggle button.active { background: var(--accent); color: var(--on-accent); }
+.currency-toggle button:hover:not(.active) { background: var(--surface2); }
+
+/* Loading + toast */
+.loading { text-align: center; padding: 60px 20px; color: var(--text2); }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--surface2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-bottom)); transform: translateX(-50%); background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 10px 18px; border-radius: 10px; font-size: 14px; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; }
+.toast.error { border-color: var(--red); color: var(--red); }
+
+/* ===== Phone layout ===== */
+@media (max-width: 768px) {
+  .chart-grid { grid-template-columns: 1fr; }
+  .header { padding: 10px 16px; }
+  .header h1 { font-size: 18px; }
+  .tabs { padding: 0 8px; }
+  .tab { padding: 12px 12px; }
+  .content { padding: 16px; padding-bottom: calc(16px + var(--safe-bottom)); }
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { padding: 14px; }
+  .stat-card .value { font-size: 17px; }
+  .stat-card .label { font-size: 12px; }
+  .chart-box { padding: 14px; }
+  .table-wrap.responsive { display: none; }
+  .cards { display: flex; }
+  .toolbar .btn { flex: 1 1 auto; }
+  .modal-overlay { align-items: flex-end; }
+  .modal { width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; max-height: 92vh; padding: 20px 16px calc(20px + var(--safe-bottom)); }
+  .modal-actions .btn { flex: 1; padding: 12px; }
+}
+@media (max-width: 360px) { .stats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script>
+  (function () { try { var t = localStorage.getItem('vault_theme'); if (t && t !== 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+</script>
+
+<!-- Login Screen -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-box">
+    <h1>🔒 Finance Vault</h1>
+    <p>Personal finance tracker &mdash; synced &amp; private</p>
+    <input type="text" id="loginUser" placeholder="Username or email" autocomplete="username" autocapitalize="none">
+    <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- App -->
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="header">
+      <h1>💰 Finance Vault</h1>
+      <div class="user-info">
+        <select class="theme-select" id="themeSelect" onchange="setTheme(this.value)" aria-label="Theme" title="Theme">
+          <option value="dark">🌙 Dark</option>
+          <option value="light">☀️ Light</option>
+          <option value="midnight">🌌 Midnight</option>
+          <option value="ocean">🌊 Ocean</option>
+          <option value="forest">🌲 Forest</option>
+          <option value="sunset">🌅 Sunset</option>
+        </select>
+        <div class="currency-toggle" id="currencyToggle">
+          <button class="active" data-cur="USD" onclick="setCurrency('USD')">$ USD</button>
+          <button data-cur="INR" onclick="setCurrency('INR')">₹ INR</button>
+        </div>
+        <span id="rateDisplay" style="display:none;font-size:11px;white-space:nowrap"></span>
+        <span id="usernameDisplay"></span>
+        <button class="btn-sm" onclick="doLogout()">Sign Out</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="accounts">Accounts</button>
+      <button class="tab" data-tab="properties">Properties</button>
+      <button class="tab" data-tab="history">History</button>
+      <button class="tab" data-tab="projections">Projections</button>
+    </div>
+  </div>
+  <div class="content" id="tabContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Account Modal -->
+<div class="modal-overlay" id="accountModal">
+  <div class="modal">
+    <h2 id="modalTitle">Add Account</h2>
+    <input type="hidden" id="editId">
+    <div class="form-group"><label>Account Name</label><input id="fName" placeholder="e.g. Chase Savings"></div>
+    <div class="form-group"><label>Type</label>
+      <select id="fType"><option value="Savings">Savings</option><option value="Checking">Checking</option><option value="Investment">Investment</option><option value="Fixed Deposit">Fixed Deposit</option><option value="Other">Other</option></select>
+    </div>
+    <div class="form-group"><label>Institution</label><input id="fInst" placeholder="e.g. Chase Bank"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Principal (USD)</label><input type="number" inputmode="decimal" id="fPrincipal" step="0.01" placeholder="10000"></div>
+      <div class="form-group"><label>Annual Rate (%)</label><input type="number" inputmode="decimal" id="fRate" step="0.01" placeholder="4.5"></div>
+    </div>
+    <div class="form-group"><label>Compounding</label>
+      <select id="fCompound"><option value="0">None (Simple Interest)</option><option value="12">Monthly</option><option value="4">Quarterly</option><option value="2">Semi-Annually</option><option value="1">Annually</option><option value="365">Daily</option></select>
+    </div>
+    <div class="form-group"><label>Start Date</label><input type="date" id="fDate"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="saveAccountBtn" onclick="saveAccount()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Property Modal -->
+<div class="modal-overlay" id="propertyModal">
+  <div class="modal">
+    <h2 id="propModalTitle">Add Property</h2>
+    <input type="hidden" id="propEditId">
+    <div class="form-group"><label>Property Name</label><input id="pName" placeholder="e.g. Downtown Plot"></div>
+    <div class="form-group"><label>Type</label>
+      <select id="pType">
+        <option value="Land">Land</option><option value="House">House</option>
+        <option value="Apartment">Apartment</option><option value="Commercial">Commercial</option>
+        <option value="Plot">Plot</option><option value="Farm Land">Farm Land</option>
+        <option value="Rental">Rental</option><option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Location / Address</label><input id="pLocation" placeholder="e.g. 123 Main St, City"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Area / Size</label><input type="number" inputmode="decimal" id="pArea" step="0.01" placeholder="2400"></div>
+      <div class="form-group"><label>Unit</label>
+        <select id="pAreaUnit">
+          <option value="sq ft">sq ft</option><option value="sq m">sq m</option>
+          <option value="acres">acres</option><option value="cents">cents</option>
+          <option value="guntha">guntha</option><option value="sq yards">sq yards</option>
+          <option value="hectares">hectares</option><option value="other">other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Purchase Price (USD)</label><input type="number" inputmode="decimal" id="pPurchase" step="0.01" placeholder="250000"></div>
+      <div class="form-group"><label>Market Value (USD)</label><input type="number" inputmode="decimal" id="pMarket" step="0.01" placeholder="320000"></div>
+    </div>
+    <div class="form-group"><label>Purchase Date</label><input type="date" id="pDate"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Loan Outstanding</label><input type="number" inputmode="decimal" id="pLoan" step="0.01" placeholder="0"></div>
+      <div class="form-group"><label>Monthly EMI</label><input type="number" inputmode="decimal" id="pEmi" step="0.01" placeholder="0"></div>
+    </div>
+    <div class="form-group"><label>Monthly Rent Income</label><input type="number" inputmode="decimal" id="pRent" step="0.01" placeholder="0"></div>
+    <div class="form-group"><label>Notes</label><textarea id="pNotes" placeholder="Survey no., registration details, etc."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closePropModal()">Cancel</button>
+      <button class="btn btn-primary" id="savePropBtn" onclick="saveProperty()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== CONFIG ====================
+const SUPABASE_URL = 'https://mzctcxhrhyrlolrszhwf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_G2Yc7ivNOs6OUQ4epnefiQ_JTOdeHVc'; // publishable key — safe in client; RLS protects data
+const USERNAME_DOMAIN = 'personalfinance.app'; // "anil" → anil@personalfinance.app
+const T = {
+  accounts: 'personalFinance_accounts',
+  properties: 'personalFinance_properties',
+  history: 'personalFinance_history',
+  users: 'personalFinance_users'
+};
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vault_auth' }
+});
+
+// ==================== STATE ====================
+let data = { accounts: [], properties: [], history: [] };
+let currentTab = 'overview';
+let historySubTab = 'total';
+let charts = {};
+let currency = 'USD'; // 'USD' or 'INR' (display only — data is stored in USD)
+let exchangeRate = null; // USD → INR rate
+let rateLastFetched = 0;
+let currentUser = null;
+let loading = false;
+
+try { const c = localStorage.getItem('vault_currency'); if (c === 'INR' || c === 'USD') currency = c; } catch (e) {}
+
+async function fetchExchangeRate() {
+  if (exchangeRate && Date.now() - rateLastFetched < 3600000) return exchangeRate;
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    const json = await res.json();
+    if (json.result === 'success' && json.rates && json.rates.INR) {
+      exchangeRate = json.rates.INR;
+      rateLastFetched = Date.now();
+      updateRateDisplay();
+      return exchangeRate;
+    }
+  } catch (e) { console.warn('Could not fetch exchange rate:', e.message); }
+  if (!exchangeRate) exchangeRate = 83.5;
+  return exchangeRate;
+}
+
+function updateRateDisplay() {
+  const el = document.getElementById('rateDisplay');
+  if (el && exchangeRate) {
+    el.textContent = `1 USD = ${exchangeRate.toFixed(2)} INR`;
+    el.style.display = currency === 'INR' ? 'inline' : 'none';
+  }
+}
+
+function syncCurrencyButtons() {
+  document.querySelectorAll('#currencyToggle button').forEach(b => b.classList.toggle('active', b.dataset.cur === currency));
+}
+
+async function setCurrency(c) {
+  currency = c;
+  try { localStorage.setItem('vault_currency', c); } catch (e) {}
+  syncCurrencyButtons();
+  if (c === 'INR') await fetchExchangeRate();
+  updateRateDisplay();
+  renderTab();
+}
+
+// ==================== UI HELPERS ====================
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+let toastTimer;
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, isError ? 5000 : 2500);
+}
+function dbError(err, what) {
+  console.error(what, err);
+  toast(`${what}: ${err.message || err}`, true);
+}
+
+// ==================== AUTH (Supabase Auth) ====================
+function toEmail(u) {
+  u = u.trim().toLowerCase();
+  return u.includes('@') ? u : `${u}@${USERNAME_DOMAIN}`;
+}
+function displayName(user) {
+  const email = user?.email || '';
+  return email.endsWith('@' + USERNAME_DOMAIN) ? email.split('@')[0] : email;
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value;
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  if (!username.trim() || !password) { errEl.textContent = 'Please enter username and password'; return; }
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…'; errEl.textContent = '';
+  const { data: res, error } = await sb.auth.signInWithPassword({ email: toEmail(username), password });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { errEl.textContent = error.message === 'Invalid login credentials' ? 'Invalid credentials' : error.message; return; }
+  showApp(res.user);
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  currentUser = null;
+  data = { accounts: [], properties: [], history: [] };
+  destroyCharts();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+async function checkSession() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) showApp(session.user);
+}
+
+function showApp(user) {
+  currentUser = user;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('usernameDisplay').textContent = displayName(user);
+  syncCurrencyButtons();
+  if (currency === 'INR') fetchExchangeRate().then(() => { updateRateDisplay(); renderTab(); });
+  loadData();
+}
+
+// ==================== DATA (Supabase) ====================
+const acctFromRow = r => ({
+  id: r.id, name: r.name, type: r.type, institution: r.institution || '',
+  principal: Number(r.principal) || 0, rate: Number(r.rate) || 0,
+  compounding: String(r.compounding ?? '0'), startDate: r.start_date || ''
+});
+const acctToRow = a => ({
+  name: a.name, type: a.type, institution: a.institution || null,
+  principal: Number(a.principal) || 0, rate: Number(a.rate) || 0,
+  compounding: String(a.compounding ?? '0'), start_date: a.startDate || null
+});
+const propFromRow = r => ({
+  id: r.id, name: r.name, type: r.type, location: r.location || '',
+  area: Number(r.area) || 0, areaUnit: r.area_unit || 'sq ft',
+  purchasePrice: Number(r.purchase_price) || 0, marketValue: Number(r.market_value) || 0,
+  purchaseDate: r.purchase_date || '', loanOutstanding: Number(r.loan_outstanding) || 0,
+  emi: Number(r.emi) || 0, rent: Number(r.rent) || 0, notes: r.notes || ''
+});
+const propToRow = p => ({
+  name: p.name, type: p.type, location: p.location || null,
+  area: Number(p.area) || 0, area_unit: p.areaUnit || 'sq ft',
+  purchase_price: Number(p.purchasePrice) || 0, market_value: Number(p.marketValue) || 0,
+  purchase_date: p.purchaseDate || null, loan_outstanding: Number(p.loanOutstanding) || 0,
+  emi: Number(p.emi) || 0, rent: Number(p.rent) || 0, notes: p.notes || null
+});
+const histFromRow = r => ({ ...(r.snapshot || {}), id: r.id, date: r.date, dateKey: r.date_key, action: r.action });
+const histToRow = h => {
+  const { id, date, dateKey, action, ...snapshot } = h;
+  return { date: date || new Date().toISOString(), date_key: dateKey || (date || new Date().toISOString()).split('T')[0], action: action || '', snapshot, created_by: currentUser ? displayName(currentUser) : null };
+};
+
+let isMember = null;
+async function checkMembership() {
+  const email = (currentUser?.email || '').toLowerCase();
+  const { data: rows, error } = await sb.from(T.users).select('email').eq('email', email);
+  isMember = !error && rows && rows.length > 0;
+  return isMember;
+}
+function notMemberMsg() {
+  return `Signed in as ${currentUser?.email}, but this email is not on the vault allow-list, so data cannot be read or saved. ` +
+    `In Supabase SQL Editor run:\n\ninsert into public."personalFinance_users" (email, username) values ('${currentUser?.email}', '${displayName(currentUser)}');`;
+}
+
+async function loadData() {
+  loading = true;
+  renderTab();
+  try {
+    if (!(await checkMembership())) {
+      loading = false;
+      document.getElementById('tabContent').innerHTML =
+        `<div class="loading" style="white-space:pre-wrap;text-align:left;max-width:640px;margin:0 auto;color:var(--orange)">⚠️ ${esc(notMemberMsg())}</div>`;
+      return;
+    }
+    const [a, p, h] = await Promise.all([
+      sb.from(T.accounts).select('*').order('sort_order').order('created_at'),
+      sb.from(T.properties).select('*').order('sort_order').order('created_at'),
+      sb.from(T.history).select('*').order('date')
+    ]);
+    for (const r of [a, p, h]) if (r.error) throw r.error;
+    data.accounts = a.data.map(acctFromRow);
+    data.properties = p.data.map(propFromRow);
+    data.history = h.data.map(histFromRow);
+    data.accounts.forEach(x => { x.currentValue = calcValue(x); });
+  } catch (e) {
+    dbError(e, 'Could not load data');
+  }
+  loading = false;
+  renderTab();
+}
+
+async function insertChunked(table, rows) {
+  const out = [];
+  for (let i = 0; i < rows.length; i += 200) {
+    const { data: d, error } = await sb.from(table).insert(rows.slice(i, i + 200)).select();
+    if (error) throw error;
+    out.push(...d);
+  }
+  return out;
+}
+
+async function saveSnapshot(action) {
+  const snap = buildSnapshot(action);
+  const { data: row, error } = await sb.from(T.history).insert(histToRow(snap)).select().single();
+  if (error) { dbError(error, 'Could not save history'); return; }
+  data.history.push(histFromRow(row));
+}
+
+// ==================== INTEREST CALC ====================
+function calcValue(a) {
+  const P = parseFloat(a.principal) || 0;
+  const r = parseFloat(a.rate) || 0;
+  const n = parseInt(a.compounding) || 0;
+  if (!a.startDate) return P;
+  const start = new Date(a.startDate);
+  const now = new Date();
+  const years = Math.max(0, (now - start) / (365.25 * 24 * 60 * 60 * 1000));
+  if (n === 0) return P * (1 + r / 100 * years);
+  return P * Math.pow(1 + r / 100 / n, n * years);
+}
+
+function projectValue(a, years) {
+  const P = parseFloat(a.principal) || 0;
+  const r = parseFloat(a.rate) || 0;
+  const n = parseInt(a.compounding) || 0;
+  if (n === 0) return P * (1 + r / 100 * years);
+  return P * Math.pow(1 + r / 100 / n, n * years);
+}
+
+function calcMonthlyInterest(a) {
+  const P = parseFloat(a.principal) || 0;
+  const r = parseFloat(a.rate) || 0;
+  const n = parseInt(a.compounding) || 0;
+  if (n === 0) return P * r / 100 / 12;
+  const cv = a.currentValue || P;
+  return cv * (Math.pow(1 + r / 100 / n, n / 12) - 1);
+}
+
+function convertAmount(n) {
+  const v = n || 0;
+  if (currency === 'INR' && exchangeRate) return v * exchangeRate;
+  return v;
+}
+
+function fmt(n) {
+  const v = convertAmount(parseFloat(n) || 0);
+  if (currency === 'INR') return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function currSymbol() { return currency === 'INR' ? '₹' : '$'; }
+function axisTick(v) { return currSymbol() + convertAmount(v).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US', { notation: window.innerWidth < 600 ? 'compact' : 'standard', maximumFractionDigits: 1 }); }
+
+// ==================== PROPERTY HELPERS ====================
+function propEquity(p) { return (parseFloat(p.marketValue) || 0) - (parseFloat(p.loanOutstanding) || 0); }
+function propAppreciation(p) {
+  const purchase = parseFloat(p.purchasePrice) || 0;
+  const market = parseFloat(p.marketValue) || 0;
+  return purchase > 0 ? ((market - purchase) / purchase * 100) : 0;
+}
+function totalPropertyValue() { return data.properties.reduce((s, p) => s + (parseFloat(p.marketValue) || 0), 0); }
+function totalPropertyEquity() { return data.properties.reduce((s, p) => s + propEquity(p), 0); }
+function totalPropertyCost() { return data.properties.reduce((s, p) => s + (parseFloat(p.purchasePrice) || 0), 0); }
+function totalMonthlyEmi() { return data.properties.reduce((s, p) => s + (parseFloat(p.emi) || 0), 0); }
+function totalMonthlyRent() { return data.properties.reduce((s, p) => s + (parseFloat(p.rent) || 0), 0); }
+
+// ==================== HISTORY / SNAPSHOTS ====================
+function buildSnapshot(action) {
+  const now = new Date();
+  const dateKey = now.toISOString().split('T')[0];
+  const totalPrincipal = data.accounts.reduce((s,a) => s + (parseFloat(a.principal)||0), 0);
+  const totalAcctValue = data.accounts.reduce((s,a) => s + (a.currentValue||0), 0);
+  const totalPropValue = totalPropertyValue();
+  const byType = {};
+  data.accounts.forEach(a => {
+    if (!byType[a.type]) byType[a.type] = { principal: 0, value: 0, count: 0 };
+    byType[a.type].principal += parseFloat(a.principal) || 0;
+    byType[a.type].value += a.currentValue || 0;
+    byType[a.type].count++;
+  });
+  return {
+    date: now.toISOString(), dateKey, action,
+    totalPrincipal, totalValue: totalAcctValue, totalInterest: totalAcctValue - totalPrincipal,
+    totalPropertyValue: totalPropValue, totalPropertyEquity: totalPropertyEquity(),
+    netWorth: totalAcctValue + totalPropValue,
+    totalMonthlyRent: totalMonthlyRent(),
+    byType,
+    entries: data.accounts.map(a => ({ name: a.name, type: a.type, principal: parseFloat(a.principal)||0, value: a.currentValue||0 })),
+    propEntries: data.properties.map(p => ({
+      name: p.name, type: p.type, purchasePrice: parseFloat(p.purchasePrice)||0,
+      marketValue: parseFloat(p.marketValue)||0, equity: propEquity(p), rent: parseFloat(p.rent)||0
+    }))
+  };
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    currentTab = t.dataset.tab;
+    renderTab();
+  });
+});
+
+function renderTab() {
+  destroyCharts();
+  applyChartTheme();
+  const c = document.getElementById('tabContent');
+  if (loading) { c.innerHTML = '<div class="loading"><div class="spinner"></div>Loading your vault…</div>'; return; }
+  switch(currentTab) {
+    case 'overview': c.innerHTML = renderOverview(); initOverviewCharts(); break;
+    case 'accounts': c.innerHTML = renderAccounts(); break;
+    case 'properties': c.innerHTML = renderProperties(); break;
+    case 'history': c.innerHTML = renderHistory(); initHistoryCharts(); break;
+    case 'projections': c.innerHTML = renderProjections(); initProjectionCharts(); break;
+  }
+}
+
+function destroyCharts() {
+  Object.values(charts).forEach(c => { if(c) c.destroy(); });
+  charts = {};
+}
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+const THEMES = ['dark', 'light', 'midnight', 'ocean', 'forest', 'sunset'];
+let theme = document.documentElement.getAttribute('data-theme') || 'dark';
+function setTheme(t) {
+  theme = THEMES.includes(t) ? t : 'dark';
+  if (theme === 'dark') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('vault_theme', theme); } catch (e) {}
+  const sel = document.getElementById('themeSelect'); if (sel) sel.value = theme;
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', cssVar('--surface') || '#0f172a');
+  if (currentUser) renderTab();
+}
+function applyChartTheme() {
+  Chart.defaults.color = cssVar('--text2');
+  Chart.defaults.borderColor = cssVar('--grid');
+}
+const legendOpts = pos => ({ position: pos, labels: { color: cssVar('--text2'), boxWidth: 12, font: { size: window.innerWidth < 600 ? 10 : 12 } } });
+const lineOpts = (stacked) => ({
+  responsive: true, maintainAspectRatio: window.innerWidth >= 600, aspectRatio: 2,
+  interaction: { mode: 'index', intersect: false },
+  plugins: { legend: legendOpts('top'), tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } } },
+  scales: { x: { ticks: { color: cssVar('--text2'), maxRotation: 45 }, grid: { color: cssVar('--grid') } }, y: { stacked: !!stacked, ticks: { color: cssVar('--text2'), callback: axisTick }, grid: { color: cssVar('--grid') } } }
+});
+const doughnutOpts = () => ({ responsive: true, elements: { arc: { borderColor: cssVar('--surface') } }, plugins: { legend: legendOpts('bottom'), tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.parsed)}` } } } });
+function chartHeightStyle() { return window.innerWidth < 600 ? 'height:280px' : ''; }
+
+// ==================== OVERVIEW TAB ====================
+function renderOverview() {
+  const accts = data.accounts;
+  const props = data.properties;
+  const totalP = accts.reduce((s,a) => s + (parseFloat(a.principal)||0), 0);
+  const totalV = accts.reduce((s,a) => s + (a.currentValue||0), 0);
+  const totalI = totalV - totalP;
+  const propVal = totalPropertyValue();
+  const propEq = totalPropertyEquity();
+  const propCost = totalPropertyCost();
+  const netWorth = totalV + propVal;
+  const monthlyRent = totalMonthlyRent();
+  const monthlyEmi = totalMonthlyEmi();
+  const netMonthlyCashFlow = monthlyRent - monthlyEmi;
+
+  return `
+    <div class="stats">
+      <div class="stat-card"><div class="label">Net Worth</div><div class="value">${fmt(netWorth)}</div><div class="sub">${accts.length} accounts · ${props.length} properties</div></div>
+      <div class="stat-card"><div class="label">Accounts Value</div><div class="value">${fmt(totalV)}</div><div class="sub">Interest: ${fmt(totalI)}</div></div>
+      <div class="stat-card"><div class="label">Property Value</div><div class="value">${fmt(propVal)}</div><div class="sub">Equity: ${fmt(propEq)}</div></div>
+      <div class="stat-card"><div class="label">Property Appreciation</div><div class="value" style="color:${propVal>=propCost?'var(--green)':'var(--red)'}">${fmt(propVal - propCost)}</div><div class="sub">${propCost > 0 ? ((propVal-propCost)/propCost*100).toFixed(1) : 0}% gain</div></div>
+      <div class="stat-card"><div class="label">Monthly Rent Income</div><div class="value" style="color:var(--green)">${fmt(monthlyRent)}</div><div class="sub">From ${props.filter(p=>parseFloat(p.rent)>0).length} rental properties</div></div>
+      <div class="stat-card"><div class="label">Net Monthly Cash Flow</div><div class="value" style="color:${netMonthlyCashFlow>=0?'var(--green)':'var(--red)'}">${fmt(netMonthlyCashFlow)}</div><div class="sub">Rent ${fmt(monthlyRent)} − EMI ${fmt(monthlyEmi)}</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><h3>Net Worth Breakdown</h3><canvas id="chartNetWorth"></canvas></div>
+      <div class="chart-box"><h3>Account Allocation by Type</h3><canvas id="chartAlloc"></canvas></div>
+      <div class="chart-box"><h3>Property Portfolio</h3><canvas id="chartPropAlloc"></canvas></div>
+      <div class="chart-box"><h3>Principal vs Current Value (Accounts)</h3><div style="${chartHeightStyle()}"><canvas id="chartPvC"></canvas></div></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-outline" onclick="loadData()">🔄 Refresh</button>
+      <button class="btn btn-outline" onclick="exportCSV()">📥 Export CSV</button>
+      <button class="btn btn-outline" onclick="exportJSON()">📥 Export JSON</button>
+      <button class="btn btn-outline" onclick="exportEverything()">📦 Export Everything</button>
+      <button class="btn btn-outline" onclick="doBackup()">💾 Backup</button>
+      <button class="btn btn-outline" onclick="doRestore()">📂 Restore</button>
+    </div>
+  `;
+}
+
+function initOverviewCharts() {
+  const accts = data.accounts;
+  const props = data.properties;
+  const colors = ['#3b82f6','#8b5cf6','#22c55e','#f59e0b','#06b6d4','#ef4444','#ec4899','#14b8a6'];
+
+  const acctTotal = accts.reduce((s,a) => s + (a.currentValue||0), 0);
+  const propTotal = totalPropertyValue();
+  if (acctTotal > 0 || propTotal > 0) {
+    charts.netWorth = new Chart(document.getElementById('chartNetWorth'), {
+      type: 'doughnut',
+      data: { labels: ['Accounts', 'Properties'], datasets: [{ data: [acctTotal, propTotal], backgroundColor: ['#3b82f6', '#22c55e'] }] },
+      options: doughnutOpts()
+    });
+  }
+  if (accts.length) {
+    const typeMap = {};
+    accts.forEach(a => { typeMap[a.type] = (typeMap[a.type]||0) + (a.currentValue||0); });
+    charts.alloc = new Chart(document.getElementById('chartAlloc'), {
+      type: 'doughnut',
+      data: { labels: Object.keys(typeMap), datasets: [{ data: Object.values(typeMap), backgroundColor: colors }] },
+      options: doughnutOpts()
+    });
+  }
+  if (props.length) {
+    const propTypeMap = {};
+    props.forEach(p => { propTypeMap[p.type] = (propTypeMap[p.type]||0) + (parseFloat(p.marketValue)||0); });
+    charts.propAlloc = new Chart(document.getElementById('chartPropAlloc'), {
+      type: 'doughnut',
+      data: { labels: Object.keys(propTypeMap), datasets: [{ data: Object.values(propTypeMap), backgroundColor: colors.slice(2) }] },
+      options: doughnutOpts()
+    });
+  }
+  if (accts.length) {
+    charts.pvc = new Chart(document.getElementById('chartPvC'), {
+      type: 'bar',
+      data: {
+        labels: accts.map(a=>a.name),
+        datasets: [
+          { label: 'Principal', data: accts.map(a=>parseFloat(a.principal)||0), backgroundColor: cssVar('--muted-series') },
+          { label: 'Current Value', data: accts.map(a=>a.currentValue||0), backgroundColor: '#22c55e' }
+        ]
+      },
+      options: lineOpts(false)
+    });
+  }
+}
+
+// ==================== ACCOUNTS TAB ====================
+const acctBadge = t => 'badge badge-' + (t==='Savings'?'savings':t==='Checking'?'checking':t==='Investment'?'investment':t==='Fixed Deposit'?'fd':'other');
+
+function renderAccounts() {
+  const accts = data.accounts;
+  const totalP = accts.reduce((s,a) => s + (parseFloat(a.principal)||0), 0);
+  const totalV = accts.reduce((s,a) => s + (a.currentValue||0), 0);
+  const totalI = totalV - totalP;
+  const totalMI = accts.reduce((s,a) => s + calcMonthlyInterest(a), 0);
+
+  const rows = accts.map(a => {
+    const interest = (a.currentValue||0) - (parseFloat(a.principal)||0);
+    return `
+    <tr>
+      <td><strong>${esc(a.name)}</strong></td>
+      <td><span class="${acctBadge(a.type)}">${esc(a.type)}</span></td>
+      <td>${esc(a.institution) || '—'}</td>
+      <td>${esc(a.startDate) || '—'}</td>
+      <td>${fmt(a.principal)}</td>
+      <td>${a.rate}%</td>
+      <td>${fmt(a.currentValue)}</td>
+      <td style="color:var(--green)">${fmt(interest)}</td>
+      <td style="color:var(--cyan)">${fmt(calcMonthlyInterest(a))}</td>
+      <td><div class="actions">
+        <button class="btn btn-sm btn-outline" onclick="editAccount('${a.id}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteAccount('${a.id}')">Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  const cards = accts.map(a => {
+    const interest = (a.currentValue||0) - (parseFloat(a.principal)||0);
+    return `
+    <div class="item-card">
+      <div class="ic-head">
+        <div><div class="ic-title">${esc(a.name)}</div><div class="ic-sub">${esc(a.institution) || '—'} · since ${esc(a.startDate) || '—'}</div></div>
+        <span class="${acctBadge(a.type)}">${esc(a.type)}</span>
+      </div>
+      <div class="ic-grid">
+        <div><div class="k">Principal</div><div class="v">${fmt(a.principal)}</div></div>
+        <div><div class="k">Value</div><div class="v">${fmt(a.currentValue)}</div></div>
+        <div><div class="k">Interest</div><div class="v" style="color:var(--green)">${fmt(interest)}</div></div>
+        <div><div class="k">Rate · Monthly</div><div class="v"><span>${a.rate}%</span> · <span style="color:var(--cyan)">${fmt(calcMonthlyInterest(a))}</span></div></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="editAccount('${a.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteAccount('${a.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const totalRow = accts.length ? `
+    <tr style="background:var(--surface2);font-weight:700">
+      <td>Total (${accts.length} accounts)</td><td></td><td></td><td></td>
+      <td>${fmt(totalP)}</td><td></td><td>${fmt(totalV)}</td>
+      <td style="color:var(--green)">${fmt(totalI)}</td>
+      <td style="color:var(--cyan)">${fmt(totalMI)}</td><td></td>
+    </tr>` : '';
+  const totalCard = accts.length ? `
+    <div class="item-card total">
+      <div class="ic-title" style="margin-bottom:10px">Total (${accts.length} accounts)</div>
+      <div class="ic-grid">
+        <div><div class="k">Principal</div><div class="v">${fmt(totalP)}</div></div>
+        <div><div class="k">Value</div><div class="v">${fmt(totalV)}</div></div>
+        <div><div class="k">Interest</div><div class="v" style="color:var(--green)">${fmt(totalI)}</div></div>
+        <div><div class="k">Monthly Int.</div><div class="v" style="color:var(--cyan)">${fmt(totalMI)}</div></div>
+      </div>
+    </div>` : '';
+  const empty = 'No accounts yet. Tap "Add Account" to start.';
+
+  return `
+    <div class="toolbar"><button class="btn btn-primary" onclick="openAddModal()">+ Add Account</button></div>
+    <div class="table-wrap responsive">
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Institution</th><th>Start Date</th><th>Principal</th><th>Rate</th><th>Value</th><th>Interest</th><th>Monthly Int.</th><th>Actions</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text2)">${empty}</td></tr>`}${totalRow}</tbody>
+      </table>
+    </div>
+    <div class="cards">${totalCard}${cards || `<p style="text-align:center;padding:40px;color:var(--text2)">${empty}</p>`}</div>
+  `;
+}
+
+// ==================== PROPERTIES TAB ====================
+const propBadge = t => 'badge badge-' + (t==='Land'?'land':t==='House'?'house':t==='Apartment'?'apartment':t==='Commercial'?'commercial':t==='Plot'?'plot':t==='Farm Land'?'farm':t==='Rental'?'rental':'other');
+
+function renderProperties() {
+  const props = data.properties;
+  const totalCost = totalPropertyCost();
+  const totalMarket = totalPropertyValue();
+  const totalLoan = props.reduce((s,p) => s + (parseFloat(p.loanOutstanding)||0), 0);
+  const totalEq = totalMarket - totalLoan;
+  const totalEmi = totalMonthlyEmi();
+  const totalRent = totalMonthlyRent();
+  const totalAppr = totalMarket - totalCost;
+
+  const gainCell = p => {
+    const appr = propAppreciation(p);
+    const gain = (parseFloat(p.marketValue)||0) - (parseFloat(p.purchasePrice)||0);
+    return { cls: gain >= 0 ? 'appreciation-up' : 'appreciation-down', txt: `${fmt(gain)} (${appr >= 0 ? '+' : ''}${appr.toFixed(1)}%)` };
+  };
+
+  const rows = props.map(p => {
+    const g = gainCell(p);
+    return `
+    <tr>
+      <td><strong>${esc(p.name)}</strong>${p.notes ? '<br><span style="font-size:12px;color:var(--text2)">'+esc(p.notes)+'</span>' : ''}</td>
+      <td><span class="${propBadge(p.type)}">${esc(p.type)}</span></td>
+      <td>${esc(p.location) || '—'}</td>
+      <td>${p.area ? esc(p.area + ' ' + (p.areaUnit||'sq ft')) : '—'}</td>
+      <td>${fmt(p.purchasePrice)}</td>
+      <td>${fmt(p.marketValue)}</td>
+      <td class="${g.cls}">${g.txt}</td>
+      <td>${fmt(p.loanOutstanding)}</td>
+      <td>${fmt(propEquity(p))}</td>
+      <td>${parseFloat(p.emi) ? fmt(p.emi) : '—'}</td>
+      <td style="color:var(--green)">${parseFloat(p.rent) ? fmt(p.rent) : '—'}</td>
+      <td><div class="actions">
+        <button class="btn btn-sm btn-outline" onclick="editProperty('${p.id}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteProperty('${p.id}')">Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  const cards = props.map(p => {
+    const g = gainCell(p);
+    return `
+    <div class="item-card">
+      <div class="ic-head">
+        <div><div class="ic-title">${esc(p.name)}</div><div class="ic-sub">${esc(p.location) || '—'}${p.area ? ' · ' + esc(p.area + ' ' + (p.areaUnit||'sq ft')) : ''}</div></div>
+        <span class="${propBadge(p.type)}">${esc(p.type)}</span>
+      </div>
+      <div class="ic-grid">
+        <div><div class="k">Purchase</div><div class="v">${fmt(p.purchasePrice)}</div></div>
+        <div><div class="k">Market</div><div class="v">${fmt(p.marketValue)}</div></div>
+        <div style="grid-column:1/-1"><div class="k">Gain / Loss</div><div class="v ${g.cls}">${g.txt}</div></div>
+        <div><div class="k">Loan</div><div class="v">${fmt(p.loanOutstanding)}</div></div>
+        <div><div class="k">Equity</div><div class="v">${fmt(propEquity(p))}</div></div>
+        <div><div class="k">EMI</div><div class="v">${parseFloat(p.emi) ? fmt(p.emi) : '—'}</div></div>
+        <div><div class="k">Rent</div><div class="v" style="color:var(--green)">${parseFloat(p.rent) ? fmt(p.rent) : '—'}</div></div>
+      </div>
+      ${p.notes ? `<div class="ic-sub" style="margin-top:10px">${esc(p.notes)}</div>` : ''}
+      <div class="actions">
+        <button class="btn btn-outline" onclick="editProperty('${p.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteProperty('${p.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const pct = totalCost > 0 ? ((totalAppr/totalCost)*100).toFixed(1) : 0;
+  const totalRow = props.length ? `
+    <tr style="background:var(--surface2);font-weight:700">
+      <td>Total (${props.length} properties)</td><td></td><td></td><td></td>
+      <td>${fmt(totalCost)}</td><td>${fmt(totalMarket)}</td>
+      <td class="${totalAppr >= 0 ? 'appreciation-up' : 'appreciation-down'}">${fmt(totalAppr)} (${pct}%)</td>
+      <td>${fmt(totalLoan)}</td><td>${fmt(totalEq)}</td>
+      <td>${totalEmi ? fmt(totalEmi) : '—'}</td>
+      <td style="color:var(--green)">${totalRent ? fmt(totalRent) : '—'}</td><td></td>
+    </tr>` : '';
+  const totalCard = props.length ? `
+    <div class="item-card total">
+      <div class="ic-title" style="margin-bottom:10px">Total (${props.length} properties)</div>
+      <div class="ic-grid">
+        <div><div class="k">Purchase</div><div class="v">${fmt(totalCost)}</div></div>
+        <div><div class="k">Market</div><div class="v">${fmt(totalMarket)}</div></div>
+        <div style="grid-column:1/-1"><div class="k">Gain / Loss</div><div class="v ${totalAppr >= 0 ? 'appreciation-up' : 'appreciation-down'}">${fmt(totalAppr)} (${pct}%)</div></div>
+        <div><div class="k">Loan</div><div class="v">${fmt(totalLoan)}</div></div>
+        <div><div class="k">Equity</div><div class="v">${fmt(totalEq)}</div></div>
+        <div><div class="k">EMI</div><div class="v">${totalEmi ? fmt(totalEmi) : '—'}</div></div>
+        <div><div class="k">Rent</div><div class="v" style="color:var(--green)">${totalRent ? fmt(totalRent) : '—'}</div></div>
+      </div>
+    </div>` : '';
+  const empty = 'No properties yet. Tap "Add Property" to start.';
+
+  return `
+    <div class="toolbar"><button class="btn btn-primary" onclick="openPropModal()">+ Add Property</button></div>
+    <div class="table-wrap responsive">
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Location</th><th>Area</th><th>Purchase Price</th><th>Market Value</th><th>Gain/Loss</th><th>Loan</th><th>Equity</th><th>EMI</th><th>Rent</th><th>Actions</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--text2)">${empty}</td></tr>`}${totalRow}</tbody>
+      </table>
+    </div>
+    <div class="cards">${totalCard}${cards || `<p style="text-align:center;padding:40px;color:var(--text2)">${empty}</p>`}</div>
+  `;
+}
+
+// ==================== ACCOUNT CRUD ====================
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add Account';
+  document.getElementById('editId').value = '';
+  document.getElementById('fName').value = '';
+  document.getElementById('fType').value = 'Savings';
+  document.getElementById('fInst').value = '';
+  document.getElementById('fPrincipal').value = '';
+  document.getElementById('fRate').value = '';
+  document.getElementById('fCompound').value = '12';
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('accountModal').classList.add('show');
+}
+
+function editAccount(id) {
+  const a = data.accounts.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('modalTitle').textContent = 'Edit Account';
+  document.getElementById('editId').value = id;
+  document.getElementById('fName').value = a.name;
+  document.getElementById('fType').value = a.type;
+  document.getElementById('fInst').value = a.institution || '';
+  document.getElementById('fPrincipal').value = a.principal;
+  document.getElementById('fRate').value = a.rate;
+  document.getElementById('fCompound').value = a.compounding;
+  document.getElementById('fDate').value = a.startDate;
+  document.getElementById('accountModal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('accountModal').classList.remove('show'); }
+
+async function saveAccount() {
+  const id = document.getElementById('editId').value;
+  const account = {
+    name: document.getElementById('fName').value.trim(),
+    type: document.getElementById('fType').value,
+    institution: document.getElementById('fInst').value.trim(),
+    principal: parseFloat(document.getElementById('fPrincipal').value) || 0,
+    rate: parseFloat(document.getElementById('fRate').value) || 0,
+    compounding: document.getElementById('fCompound').value,
+    startDate: document.getElementById('fDate').value
+  };
+  if (!account.name) return alert('Please enter an account name.');
+  const btn = document.getElementById('saveAccountBtn');
+  btn.disabled = true;
+  try {
+    let res;
+    if (id === '') {
+      res = await sb.from(T.accounts).insert({ ...acctToRow(account), sort_order: data.accounts.length }).select().single();
+    } else {
+      res = await sb.from(T.accounts).update(acctToRow(account)).eq('id', id).select().single();
+    }
+    if (res.error) throw res.error;
+    const saved = acctFromRow(res.data);
+    saved.currentValue = calcValue(saved);
+    if (id === '') data.accounts.push(saved);
+    else data.accounts[data.accounts.findIndex(x => x.id === id)] = saved;
+    await saveSnapshot((id === '' ? 'Added account: ' : 'Updated account: ') + saved.name);
+    closeModal();
+    renderTab();
+    toast('Account saved');
+  } catch (e) { dbError(e, 'Could not save account'); }
+  btn.disabled = false;
+}
+
+async function deleteAccount(id) {
+  const a = data.accounts.find(x => x.id === id);
+  if (!a || !confirm(`Delete "${a.name}"?`)) return;
+  const { error } = await sb.from(T.accounts).delete().eq('id', id);
+  if (error) return dbError(error, 'Could not delete account');
+  data.accounts = data.accounts.filter(x => x.id !== id);
+  await saveSnapshot('Deleted account: ' + a.name);
+  renderTab();
+  toast('Account deleted');
+}
+
+// ==================== PROPERTY CRUD ====================
+function openPropModal() {
+  document.getElementById('propModalTitle').textContent = 'Add Property';
+  document.getElementById('propEditId').value = '';
+  ['pName','pLocation','pArea','pPurchase','pMarket','pLoan','pEmi','pRent','pNotes'].forEach(f => document.getElementById(f).value = '');
+  document.getElementById('pType').value = 'Land';
+  document.getElementById('pAreaUnit').value = 'sq ft';
+  document.getElementById('pDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('propertyModal').classList.add('show');
+}
+
+function editProperty(id) {
+  const p = data.properties.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('propModalTitle').textContent = 'Edit Property';
+  document.getElementById('propEditId').value = id;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pType').value = p.type;
+  document.getElementById('pLocation').value = p.location || '';
+  document.getElementById('pArea').value = p.area || '';
+  document.getElementById('pAreaUnit').value = p.areaUnit || 'sq ft';
+  document.getElementById('pPurchase').value = p.purchasePrice;
+  document.getElementById('pMarket').value = p.marketValue;
+  document.getElementById('pDate').value = p.purchaseDate || '';
+  document.getElementById('pLoan').value = p.loanOutstanding || '';
+  document.getElementById('pEmi').value = p.emi || '';
+  document.getElementById('pRent').value = p.rent || '';
+  document.getElementById('pNotes').value = p.notes || '';
+  document.getElementById('propertyModal').classList.add('show');
+}
+
+function closePropModal() { document.getElementById('propertyModal').classList.remove('show'); }
+
+async function saveProperty() {
+  const id = document.getElementById('propEditId').value;
+  const prop = {
+    name: document.getElementById('pName').value.trim(),
+    type: document.getElementById('pType').value,
+    location: document.getElementById('pLocation').value.trim(),
+    area: parseFloat(document.getElementById('pArea').value) || 0,
+    areaUnit: document.getElementById('pAreaUnit').value,
+    purchasePrice: parseFloat(document.getElementById('pPurchase').value) || 0,
+    marketValue: parseFloat(document.getElementById('pMarket').value) || 0,
+    purchaseDate: document.getElementById('pDate').value,
+    loanOutstanding: parseFloat(document.getElementById('pLoan').value) || 0,
+    emi: parseFloat(document.getElementById('pEmi').value) || 0,
+    rent: parseFloat(document.getElementById('pRent').value) || 0,
+    notes: document.getElementById('pNotes').value.trim()
+  };
+  if (!prop.name) return alert('Please enter a property name.');
+  const btn = document.getElementById('savePropBtn');
+  btn.disabled = true;
+  try {
+    let res;
+    if (id === '') {
+      res = await sb.from(T.properties).insert({ ...propToRow(prop), sort_order: data.properties.length }).select().single();
+    } else {
+      res = await sb.from(T.properties).update(propToRow(prop)).eq('id', id).select().single();
+    }
+    if (res.error) throw res.error;
+    const saved = propFromRow(res.data);
+    if (id === '') data.properties.push(saved);
+    else data.properties[data.properties.findIndex(x => x.id === id)] = saved;
+    await saveSnapshot((id === '' ? 'Added property: ' : 'Updated property: ') + saved.name);
+    closePropModal();
+    renderTab();
+    toast('Property saved');
+  } catch (e) { dbError(e, 'Could not save property'); }
+  btn.disabled = false;
+}
+
+async function deleteProperty(id) {
+  const p = data.properties.find(x => x.id === id);
+  if (!p || !confirm(`Delete property "${p.name}"?`)) return;
+  const { error } = await sb.from(T.properties).delete().eq('id', id);
+  if (error) return dbError(error, 'Could not delete property');
+  data.properties = data.properties.filter(x => x.id !== id);
+  await saveSnapshot('Deleted property: ' + p.name);
+  renderTab();
+  toast('Property deleted');
+}
+
+// ==================== HISTORY TAB ====================
+function renderHistory() {
+  const tabs = [
+    { key: 'total', label: 'Total Progress' },
+    { key: 'byType', label: 'By Type' },
+    { key: 'byAccount', label: 'By Account' },
+    { key: 'networth', label: 'Net Worth' },
+    { key: 'changelog', label: 'Change Log' }
+  ];
+  const subTabsHtml = tabs.map(t =>
+    `<button class="sub-tab ${historySubTab===t.key?'active':''}" onclick="setHistorySub('${t.key}')">${t.label}</button>`
+  ).join('');
+  let body;
+  if (historySubTab === 'changelog') body = renderChangelog();
+  else if (!data.history.length) body = '<p style="color:var(--text2);padding:20px">No history yet. Add or edit accounts/properties to start tracking.</p>';
+  else body = `<div class="chart-box"><div style="${window.innerWidth < 600 ? 'height:380px' : ''}"><canvas id="chartHistory" style="max-height:400px"></canvas></div></div>`;
+  return `<div class="sub-tabs">${subTabsHtml}</div>${body}`;
+}
+
+function setHistorySub(key) { historySubTab = key; renderTab(); }
+
+function renderChangelog() {
+  if (!data.history.length) return '<p style="color:var(--text2);padding:20px">No history yet. Add or edit accounts/properties to start tracking.</p>';
+  const entries = [...data.history].reverse().map(h => {
+    const d = new Date(h.date);
+    const propVal = h.totalPropertyValue ? ` · Properties: ${fmt(h.totalPropertyValue)}` : '';
+    return `<div class="log-entry">
+      <div class="log-date">${d.toLocaleDateString()} ${d.toLocaleTimeString()}</div>
+      <div class="log-action">${esc(h.action)}</div>
+      <div class="log-detail">Accounts: ${fmt(h.totalValue)} (${(h.entries||[]).length} accts)${propVal}${h.netWorth ? ' · Net Worth: '+fmt(h.netWorth) : ''}</div>
+    </div>`;
+  }).join('');
+  return `<div class="changelog">${entries}</div>`;
+}
+
+function initHistoryCharts() {
+  if (historySubTab === 'changelog' || !data.history.length) return;
+  const hist = data.history;
+  const labels = hist.map(h => h.dateKey);
+  const colors = ['#3b82f6','#8b5cf6','#22c55e','#f59e0b','#06b6d4','#ef4444','#ec4899','#14b8a6','#a3e635','#f97316'];
+  const el = document.getElementById('chartHistory');
+
+  if (historySubTab === 'total') {
+    charts.history = new Chart(el, { type: 'line', data: { labels, datasets: [
+      { label: 'Account Value', data: hist.map(h=>h.totalValue), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.1)', fill: true, tension: .3 },
+      { label: 'Principal', data: hist.map(h=>h.totalPrincipal), borderColor: cssVar('--muted-series'), borderDash: [5,5], fill: false, tension: .3 },
+      { label: 'Interest', data: hist.map(h=>h.totalInterest), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.1)', fill: true, tension: .3 }
+    ]}, options: lineOpts(false) });
+  }
+  if (historySubTab === 'networth') {
+    charts.history = new Chart(el, { type: 'line', data: { labels, datasets: [
+      { label: 'Net Worth', data: hist.map(h=>h.netWorth||h.totalValue), borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,.1)', fill: true, tension: .3 },
+      { label: 'Accounts', data: hist.map(h=>h.totalValue), borderColor: '#3b82f6', fill: false, tension: .3 },
+      { label: 'Properties', data: hist.map(h=>h.totalPropertyValue||0), borderColor: '#22c55e', fill: false, tension: .3 }
+    ]}, options: lineOpts(false) });
+  }
+  if (historySubTab === 'byType') {
+    const allTypes = new Set();
+    hist.forEach(h => Object.keys(h.byType||{}).forEach(t => allTypes.add(t)));
+    const datasets = [...allTypes].map((t, i) => ({
+      label: t, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length] + '22',
+      data: hist.map(h => (h.byType && h.byType[t]) ? h.byType[t].value : 0), fill: true, tension: .3
+    }));
+    charts.history = new Chart(el, { type: 'line', data: { labels, datasets }, options: lineOpts(true) });
+  }
+  if (historySubTab === 'byAccount') {
+    const allNames = new Set();
+    hist.forEach(h => (h.entries||[]).forEach(e => allNames.add(e.name)));
+    const datasets = [...allNames].map((name, i) => ({
+      label: name, borderColor: colors[i % colors.length],
+      data: hist.map(h => { const e = (h.entries||[]).find(x=>x.name===name); return e ? e.value : 0; }),
+      tension: .3
+    }));
+    charts.history = new Chart(el, { type: 'line', data: { labels, datasets }, options: lineOpts(false) });
+  }
+}
+
+// ==================== PROJECTIONS TAB ====================
+function renderProjections() {
+  if (!data.accounts.length) return '<p style="color:var(--text2);padding:40px;text-align:center">Add accounts to see projections.</p>';
+  const h = chartHeightStyle();
+  return `
+    <div class="chart-grid">
+      <div class="chart-box"><h3>5-Year Projection (All Accounts)</h3><div style="${h}"><canvas id="chartProj5"></canvas></div></div>
+      <div class="chart-box"><h3>10-Year Projection (All Accounts)</h3><div style="${h}"><canvas id="chartProj10"></canvas></div></div>
+    </div>
+    <div class="chart-box" style="margin-top:16px"><h3>Individual Account Growth (10 Years)</h3><div style="${window.innerWidth < 600 ? 'height:420px' : ''}"><canvas id="chartProjAcct" style="max-height:400px"></canvas></div></div>
+  `;
+}
+
+function initProjectionCharts() {
+  const accts = data.accounts;
+  if (!accts.length) return;
+  const colors = ['#3b82f6','#8b5cf6','#22c55e','#f59e0b','#06b6d4','#ef4444','#ec4899','#14b8a6','#a3e635','#f97316'];
+
+  function projTotal(years) {
+    const labels = [], principal = [], values = [];
+    for (let y = 0; y <= years; y++) {
+      labels.push('Year ' + y);
+      let pSum = 0, vSum = 0;
+      accts.forEach(a => { pSum += parseFloat(a.principal)||0; vSum += projectValue(a, y); });
+      principal.push(pSum); values.push(vSum);
+    }
+    return { labels, principal, values };
+  }
+
+  const d5 = projTotal(5);
+  charts.proj5 = new Chart(document.getElementById('chartProj5'), { type: 'line', data: { labels: d5.labels, datasets: [
+    { label: 'Projected Value', data: d5.values, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.1)', fill: true, tension: .3 },
+    { label: 'Principal', data: d5.principal, borderColor: cssVar('--muted-series'), borderDash: [5,5], fill: false }
+  ]}, options: lineOpts(false) });
+
+  const d10 = projTotal(10);
+  charts.proj10 = new Chart(document.getElementById('chartProj10'), { type: 'line', data: { labels: d10.labels, datasets: [
+    { label: 'Projected Value', data: d10.values, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.1)', fill: true, tension: .3 },
+    { label: 'Principal', data: d10.principal, borderColor: cssVar('--muted-series'), borderDash: [5,5], fill: false }
+  ]}, options: lineOpts(false) });
+
+  const labels10 = Array.from({length:11}, (_,i) => 'Year '+i);
+  const datasets = accts.map((a, i) => ({
+    label: a.name, borderColor: colors[i % colors.length],
+    data: Array.from({length:11}, (_,y) => projectValue(a, y)), tension: .3
+  }));
+  charts.projAcct = new Chart(document.getElementById('chartProjAcct'), { type: 'line', data: { labels: labels10, datasets }, options: lineOpts(false) });
+}
+
+// ==================== EXPORT ====================
+function plainData() {
+  return {
+    accounts: data.accounts.map(({ id, ...a }) => a),
+    properties: data.properties.map(({ id, ...p }) => p),
+    history: data.history.map(({ id, ...h }) => h)
+  };
+}
+
+function csvCell(v) { return `"${String(v ?? '').replace(/"/g, '""')}"`; }
+
+function exportCSV() {
+  const compLabel = v => ({0:'None',1:'Annually',2:'Semi-Annually',4:'Quarterly',12:'Monthly',365:'Daily'}[v] || v);
+  let csv = '--- ACCOUNTS ---\nName,Type,Institution,Principal,Interest Rate (%),Compounding,Start Date,Current Value\n';
+  data.accounts.forEach(a => {
+    csv += [csvCell(a.name), csvCell(a.type), csvCell(a.institution), a.principal, a.rate, csvCell(compLabel(a.compounding)), csvCell(a.startDate), a.currentValue || a.principal].join(',') + '\n';
+  });
+  csv += '\n--- PROPERTIES ---\nName,Type,Location,Area,Unit,Purchase Price,Market Value,Loan Outstanding,EMI,Monthly Rent,Purchase Date,Notes\n';
+  data.properties.forEach(p => {
+    csv += [csvCell(p.name), csvCell(p.type), csvCell(p.location), p.area||0, csvCell(p.areaUnit||'sq ft'), p.purchasePrice||0, p.marketValue||0, p.loanOutstanding||0, p.emi||0, p.rent||0, csvCell(p.purchaseDate), csvCell(p.notes)].join(',') + '\n';
+  });
+  downloadFile(csv, 'vault-export.csv', 'text/csv');
+}
+
+function exportJSON() { downloadFile(JSON.stringify(plainData(), null, 2), 'vault-export.json', 'application/json'); }
+
+function exportEverything() {
+  const exportData = { exportDate: new Date().toISOString(), version: '2.0', data: plainData() };
+  downloadFile(JSON.stringify(exportData, null, 2), 'vault-full-backup-' + new Date().toISOString().split('T')[0] + '.json', 'application/json');
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ==================== BACKUP / RESTORE ====================
+function doBackup() {
+  downloadFile(JSON.stringify(plainData(), null, 2), 'vault-backup-' + new Date().toISOString().split('T')[0] + '.json', 'application/json');
+}
+
+async function deleteAll(table) {
+  const { error } = await sb.from(table).delete().not('id', 'is', null);
+  if (error) throw error;
+}
+
+function doRestore() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        let newData;
+        if (imported.data && (imported.data.accounts || imported.data.properties)) newData = imported.data;
+        else if (imported.accounts || imported.properties) newData = imported;
+        else return alert('Invalid backup file format.');
+        const accounts = newData.accounts || [], properties = newData.properties || [], history = newData.history || [];
+        if (!isMember && !(await checkMembership())) return alert(notMemberMsg());
+        if (!confirm(`Restore backup to the cloud?\n\n${accounts.length} accounts\n${properties.length} properties\n${history.length} history entries\n\nThis will REPLACE all data in Supabase.`)) return;
+        loading = true; renderTab();
+        await deleteAll(T.history);
+        await deleteAll(T.accounts);
+        await deleteAll(T.properties);
+        await insertChunked(T.accounts, accounts.map((a, i) => ({ ...acctToRow(a), sort_order: i })));
+        await insertChunked(T.properties, properties.map((p, i) => ({ ...propToRow(p), sort_order: i })));
+        await insertChunked(T.history, history.map(histToRow));
+        await loadData();
+        toast('Data restored successfully!');
+      } catch (err) {
+        loading = false;
+        dbError(err, 'Restore failed');
+        loadData();
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ==================== KEYBOARD / MISC ====================
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginPass').focus(); });
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); }));
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (currentUser && !document.querySelector('.modal-overlay.show')) renderTab(); }, 250); });
+sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && currentUser) doLogout(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ==================== INIT ====================
+setTheme(theme);
+checkSession();
+</script>
+</body>
+</html>
