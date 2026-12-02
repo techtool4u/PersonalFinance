@@ -1,0 +1,9 @@
+node_modules/
+android/
+*.apk
+.DS_Store
+# Never commit real financial data / backups to this public repo
+vault-data*.json
+vault-backup*.json
+vault-full-backup*.json
+vault-export*

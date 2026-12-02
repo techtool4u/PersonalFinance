@@ -1,0 +1,7 @@
+{
+  "appId": "com.techtool4u.financevault",
+  "appName": "Finance Vault",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
