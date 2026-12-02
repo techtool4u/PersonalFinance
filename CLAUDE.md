@@ -11,6 +11,7 @@ Single-file finance dashboard (`www/index.html`) served as a website (GitHub Pag
 - Always escape user text with `esc()` when building HTML.
 - Phone layout (≤768px): tables hidden, `.cards` shown; modals become bottom sheets.
 - Keep everything in one HTML file; no bundler. Chart.js 4.4.4 and supabase-js 2.45.4 from jsDelivr.
+- **Themes**: header `#themeSelect` → `setTheme()` sets `data-theme` on `<html>` (dark = default `:root`; light, midnight, ocean, forest, sunset), saved in `localStorage.vault_theme`. Colors must come from CSS variables; charts read them via `cssVar()` (`--text2`, `--grid`, `--muted-series`).
 - Chart instances live in `charts` and are destroyed on each `renderTab()`.
 
 ## Build / deploy
